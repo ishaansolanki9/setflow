@@ -19,6 +19,8 @@ TRACK_COLUMNS = (
     ("tempo_bpm", "BPM"), ("energy", "Energy"),
 )
 ORDER_COLUMNS = (("position", "Position"), *TRACK_COLUMNS[:2], *TRACK_COLUMNS[3:])
+DJ_COLUMNS = (*TRACK_COLUMNS[:-1], ("musical_key", "Key"), ("source_url", "Source"))
+DJ_ORDER_COLUMNS = (("position", "Position"), *DJ_COLUMNS[:2], *DJ_COLUMNS[3:])
 FORMATS = {
     "position": ".0f", "tempo_bpm": ".1f", "energy": ".2f", "distance": ".4f",
     "bpm_gap": ".1f", "average_rating": ".2f", "play_count": ".0f",
@@ -40,6 +42,8 @@ def table(rows, columns, empty="No results found."):
             return "—"
         if key == "genres":
             return escape(", ".join(value)) or "—"
+        if key == "source_url" and value.startswith("https://"):
+            return f'<a href="{escape(value, quote=True)}" target="_blank" rel="noopener noreferrer">Open source</a>'
         if key in FORMATS:
             return f"{value:{FORMATS[key]}}"
         return escape(str(value))
@@ -141,20 +145,21 @@ def render_add_controls(rows, active, current_order, key):
     )
 
 
-def filter_inputs(genres, prefix, *, demo=False):
-    cols = st.columns([1.3, 1, 1, 1, 1])
+def filter_inputs(genres, prefix, *, defaults=None, show_energy=True):
+    defaults = defaults or {}
+    cols = st.columns([1.3, 1, 1, 1, 1] if show_energy else [1.8, 1, 1])
     options = [None, *genres]
-    default_genre = next((genre_id for genre_id, name in genres.items() if name == "Electronic"), None)
+    default_genre = defaults.get("genre_id")
     chosen_genre = cols[0].selectbox(
-        "Genre", options, index=options.index(default_genre) if demo else 0,
+        "Genre", options, index=options.index(default_genre) if default_genre in options else 0,
         format_func=lambda genre_id: genres.get(genre_id, "All genres"), key=f"{prefix}_genre",
     )
     return {
         "genre_id": chosen_genre,
-        "min_bpm": cols[1].number_input("Min BPM", min_value=1.0, value=122.0 if demo else None, step=1.0, key=f"{prefix}_min_bpm"),
-        "max_bpm": cols[2].number_input("Max BPM", min_value=1.0, value=128.0 if demo else None, step=1.0, key=f"{prefix}_max_bpm"),
-        "min_energy": cols[3].number_input("Min energy", min_value=0.0, max_value=1.0, value=0.70 if demo else None, step=0.05, key=f"{prefix}_min_energy"),
-        "max_energy": cols[4].number_input("Max energy", min_value=0.0, max_value=1.0, value=None, step=0.05, key=f"{prefix}_max_energy"),
+        "min_bpm": cols[1].number_input("Min BPM", min_value=1.0, value=defaults.get("min_bpm"), step=1.0, key=f"{prefix}_min_bpm"),
+        "max_bpm": cols[2].number_input("Max BPM", min_value=1.0, value=defaults.get("max_bpm"), step=1.0, key=f"{prefix}_max_bpm"),
+        "min_energy": cols[3].number_input("Min energy", min_value=0.0, max_value=1.0, value=defaults.get("min_energy"), step=0.05, key=f"{prefix}_min_energy") if show_energy else None,
+        "max_energy": cols[4].number_input("Max energy", min_value=0.0, max_value=1.0, value=None, step=0.05, key=f"{prefix}_max_energy") if show_energy else None,
     }
 
 
@@ -167,13 +172,14 @@ def valid_bounds(values):
     return True
 
 
-def library(genres, active, current_order):
-    heading("Track library", "Filter the catalog by genre, tempo, and energy to find tracks for your draft.")
+def library(genres, active, current_order, dj_catalog):
+    heading("Track library", "Filter by genre and tempo to find tracks for your draft." if dj_catalog else
+            "Filter the catalog by genre, tempo, and energy to find tracks for your draft.")
     with st.form("library_filters", border=False):
         left, right = st.columns(2)
         title = left.text_input("Track title", placeholder="Search titles")
         artist = right.text_input("Artist", placeholder="Search artists")
-        filters = filter_inputs(genres, "library")
+        filters = filter_inputs(genres, "library", show_energy=not dj_catalog)
         exclude_recent = st.checkbox("Exclude tracks played in the last 3 completed sets")
         st.form_submit_button("Search library", type="primary")
     if not valid_bounds(filters):
@@ -182,7 +188,7 @@ def library(genres, active, current_order):
         filters["as_of"] = datetime.now(UTC)
     rows = db.query(
         "q2_recent" if exclude_recent else "q1_library",
-        **filters, title=title.strip() or None, artist=artist.strip() or None, limit=LIBRARY_LIMIT,
+        with_sources=dj_catalog, **filters, title=title.strip() or None, artist=artist.strip() or None, limit=LIBRARY_LIMIT,
     )
     st.subheader("Matching tracks")
     if len(rows) == LIBRARY_LIMIT:
@@ -191,10 +197,10 @@ def library(genres, active, current_order):
         st.caption(f"{len(rows)} {'track' if len(rows) == 1 else 'tracks'} found")
     if rows:
         render_add_controls(rows, active, current_order, "library")
-    table(rows, TRACK_COLUMNS, "No tracks match these filters.")
+    table(rows, DJ_COLUMNS if dj_catalog else TRACK_COLUMNS, "No tracks match these filters.")
 
 
-def builder(active, tracks, current_order):
+def builder(active, tracks, current_order, dj_catalog):
     heading("Set builder", "Arrange an ordered draft and complete it when the running order is ready.")
     with st.expander("New draft", expanded=active is None):
         with st.form("new_draft", clear_on_submit=True, border=False):
@@ -219,7 +225,8 @@ def builder(active, tracks, current_order):
 
     st.subheader(active["set_name"], anchor=False)
     st.caption(f"{len(tracks)} {'track' if len(tracks) == 1 else 'tracks'}")
-    table(tracks, ORDER_COLUMNS, "This draft is empty. Add tracks from Library or Next Track.")
+    table(tracks, DJ_ORDER_COLUMNS if dj_catalog else ORDER_COLUMNS,
+          "This draft is empty. Add tracks from Library or Next Track.")
     if active["status"] == "COMPLETED":
         st.info("This completed set is read-only. Its progression is available in Analytics.")
         return
@@ -243,15 +250,17 @@ def builder(active, tracks, current_order):
               help="Completing the set records its performance time and locks the running order.")
 
 
-def next_track(genres, active, tracks, current_order):
-    heading("Next track", "Compare tracks by musical features, set constraints, or both.")
+def next_track(genres, active, tracks, current_order, dj_catalog):
+    heading("Next track", "Compare tracks by catalog similarity, mix constraints, or both." if dj_catalog else
+            "Compare tracks by musical features, set constraints, or both.")
+    default_genre = next((genre_id for genre_id, name in genres.items() if name == "Electronic"), None)
+    original_defaults = {"genre_id": default_genre, "min_bpm": 122.0, "max_bpm": 128.0, "min_energy": 0.70}
     alternate = st.text_input("Find an anchor track", placeholder="Search the library by title").strip()
     anchors = {track["track_id"]: track for track in reversed(tracks)} if not alternate else {}
     if alternate or not anchors:
-        default_genre = next((genre_id for genre_id, name in genres.items() if name == "Electronic"), None)
-        seed_filters = {} if alternate else {"genre_id": default_genre, "min_bpm": 122.0, "max_bpm": 128.0, "min_energy": 0.70}
         anchor_filters = dict.fromkeys(("genre_id", "min_bpm", "max_bpm", "min_energy", "max_energy"))
-        anchor_filters.update(seed_filters)
+        if not alternate and not dj_catalog:
+            anchor_filters.update(original_defaults)
         for row in db.query("q1_library", title=alternate or None, artist=None, limit=25, **anchor_filters):
             anchors.setdefault(row["track_id"], row)
     if not anchors:
@@ -260,26 +269,43 @@ def next_track(genres, active, tracks, current_order):
     labels = option_labels(anchors, track_label)
     anchor_id = st.selectbox("Current track", list(labels), format_func=labels.__getitem__,
                              key=f"anchor_{active['set_id'] if active else 'catalog'}")
-    anchor = db.anchor(anchor_id)
+    anchor = db.anchor(anchor_id, with_sources=dj_catalog)
     if not anchor:
         st.warning("That anchor is no longer in the catalog.")
         return
-    bpm = f"{anchor['tempo_bpm']:.1f} BPM" if anchor["tempo_bpm"] is not None else "BPM unavailable"
-    energy = f"{anchor['energy']:.2f} energy" if anchor["energy"] is not None else "Energy unavailable"
-    st.html(f'<div class="sf-anchor"><strong>{escape(anchor["title"])}</strong><span>{escape(bpm)} · {escape(energy)}</span></div>')
+    tempo = anchor["tempo_bpm"]
+    bpm = f"{tempo:.1f} BPM" if tempo is not None else "BPM unavailable"
+    details = [bpm]
+    if dj_catalog:
+        if anchor.get("listed_bpm") is not None and anchor["listed_bpm"] != tempo:
+            details.append(f"{anchor['listed_bpm']:g} BPM at half-time")
+        if anchor.get("musical_key"):
+            details.append(anchor["musical_key"])
+        defaults = {"genre_id": anchor["genre_id"]}
+        if tempo is not None:
+            defaults.update(min_bpm=max(1.0, tempo - 6), max_bpm=tempo + 6)
+    else:
+        details.append(f"{anchor['energy']:.2f} energy" if anchor["energy"] is not None else "Energy unavailable")
+        defaults = original_defaults
+    detail_text = escape(" · ".join(details))
+    st.html(f'<div class="sf-anchor"><strong>{escape(anchor["title"])}</strong><span>{detail_text}</span></div>')
 
     with st.form("next_filters", border=False):
-        filters = filter_inputs(genres, "next", demo=True)
+        prefix = f"next_{anchor_id}" if dj_catalog else "next"
+        filters = filter_inputs(genres, prefix, defaults=defaults, show_energy=not dj_catalog)
         exclude_recent = st.checkbox("Exclude tracks played in the last 3 completed sets", value=True, key="next_exclude_recent")
         st.form_submit_button("Apply constraints", type="primary")
     bounds_valid = valid_bounds(filters)
     common = {"anchor_id": anchor_id, "set_id": active["set_id"] if active and active["status"] == "DRAFT" else None, "limit": NEXT_LIMIT}
     constrained = dict(common, **filters, exclude_recent=exclude_recent, as_of=datetime.now(UTC))
     tabs = st.tabs(["Hybrid", "Similarity", "Structured"])
+    if dj_catalog:
+        st.caption("Catalog similarity uses genre, tempo when available, and track duration.")
     mode_specs = (
         ("q8_hybrid", "Applies your constraints, then ranks by cosine distance. Lower is closer.", constrained, ("distance", "Distance")),
         ("q8_similarity", "Ranks by cosine distance across the catalog. The anchor and tracks in the draft are excluded.", common, ("distance", "Distance")),
-        ("q8_structured", "Applies your constraints and sorts by tempo gap, then energy gap when available.", constrained, ("bpm_gap", "BPM gap")),
+        ("q8_structured", "Applies your constraints and sorts by tempo gap." if dj_catalog else
+         "Applies your constraints and sorts by tempo gap, then energy gap when available.", constrained, ("bpm_gap", "BPM gap")),
     )
     for tab, (query, description, params, metric) in zip(tabs, mode_specs):
         with tab:
@@ -293,12 +319,12 @@ def next_track(genres, active, tracks, current_order):
             if query == "q8_structured" and anchor["tempo_bpm"] is None and (filters["min_bpm"] is None or filters["max_bpm"] is None):
                 st.info("Enter a minimum and maximum BPM to search from this anchor.")
                 continue
-            rows = db.query(query, **params)
+            rows = db.query(query, with_sources=dj_catalog, **params)
             if rows:
                 if len(rows) < NEXT_LIMIT:
                     st.caption(f"{len(rows)} eligible {'candidate' if len(rows) == 1 else 'candidates'} of {NEXT_LIMIT} requested")
                 render_add_controls(rows, active, current_order, query)
-            table(rows, (*TRACK_COLUMNS, metric), "No candidates match this request.")
+            table(rows, (*(DJ_COLUMNS if dj_catalog else TRACK_COLUMNS), metric), "No candidates match this request.")
 
 
 def plot_progression(tracks, field, title, color):
@@ -330,7 +356,7 @@ def plot_progression(tracks, field, title, color):
     st.altair_chart(chart, use_container_width=True)
 
 
-def analytics(active):
+def analytics(active, dj_catalog):
     heading("Set analytics", "See how a set develops and which tracks or transitions recur in completed sets.")
     progression_tab, plays_tab = st.tabs(["Set progression", "Play history"])
     with progression_tab:
@@ -343,14 +369,16 @@ def analytics(active):
         else:
             labels = option_labels(saved, set_label)
             set_id = st.selectbox("Set to analyze", list(labels), format_func=labels.__getitem__)
-            tracks = db.query("q4_progression", set_id=set_id)
-            if tracks:
+            tracks = db.query("q4_progression", with_sources=dj_catalog, set_id=set_id)
+            if tracks and dj_catalog:
+                plot_progression(tracks, "tempo_bpm", "BPM", "#477731")
+            elif tracks:
                 bpm, energy = st.columns(2)
                 with bpm:
                     plot_progression(tracks, "tempo_bpm", "BPM", "#477731")
                 with energy:
                     plot_progression(tracks, "energy", "Energy", "#65529b")
-            table(tracks, ORDER_COLUMNS, "This set has no tracks yet.")
+            table(tracks, DJ_ORDER_COLUMNS if dj_catalog else ORDER_COLUMNS, "This set has no tracks yet.")
     with plays_tab:
         left, right = st.columns(2)
         with left:
@@ -365,7 +393,8 @@ def analytics(active):
             ("from_genre", "From"), ("to_genre", "To"), ("rating_count", "Ratings"), ("average_rating", "Average"),
         ), "No genre pairs have five recorded ratings yet.")
         st.subheader("Never-played tracks")
-        table(db.query("q7_never_played", limit=12), TRACK_COLUMNS, "Every track appears in a completed set.")
+        table(db.query("q7_never_played", with_sources=dj_catalog, limit=12),
+              DJ_COLUMNS if dj_catalog else TRACK_COLUMNS, "Every track appears in a completed set.")
 
 
 def main():
@@ -374,6 +403,7 @@ def main():
     try:
         sets = {dj_set["set_id"]: dj_set for dj_set in db.working_sets()}
         genre_options = {row["genre_id"]: row["genre_name"] for row in db.genres()}
+        dj_catalog = db.is_dj_catalog()
     except psycopg.Error:
         heading("SetFlow", "DJ set planning and track discovery")
         st.error("SetFlow couldn't open its catalog. Check SETFLOW_DSN and run the database setup in the README.")
@@ -381,6 +411,8 @@ def main():
 
     with st.sidebar:
         st.html('<div class="sf-brand"><span class="sf-mark" aria-hidden="true"></span>SetFlow</div>')
+        if dj_catalog:
+            st.caption("DJ catalog")
         page = st.radio("Workspace", PAGES, label_visibility="collapsed", key="page")
         st.divider()
         pending_set = st.session_state.pop("pending_set_id", None)
@@ -413,16 +445,16 @@ def main():
         else:
             st.error(message)
     try:
-        tracks = db.query("q4_progression", set_id=selected_set) if active and page != "Analytics" else []
+        tracks = db.query("q4_progression", with_sources=dj_catalog, set_id=selected_set) if active and page != "Analytics" else []
         order = tuple(track["track_id"] for track in tracks)
         if page == "Library":
-            library(genre_options, active, order)
+            library(genre_options, active, order, dj_catalog)
         elif page == "Set Builder":
-            builder(active, tracks, order)
+            builder(active, tracks, order, dj_catalog)
         elif page == "Next Track":
-            next_track(genre_options, active, tracks, order)
+            next_track(genre_options, active, tracks, order, dj_catalog)
         else:
-            analytics(active)
+            analytics(active, dj_catalog)
     except psycopg.Error:
         st.error("SetFlow couldn't read the requested data. Check the database connection and setup.")
 

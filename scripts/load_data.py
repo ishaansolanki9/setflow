@@ -238,7 +238,7 @@ def vector_for(values: FeatureValues, tempo_min: float, tempo_max: float) -> str
     return json.dumps(coordinates)
 
 
-def load_catalog(connection: Connection, catalog: Catalog) -> tuple[dict[int, int], dict]:
+def load_track_rows(connection: Connection, catalog: Catalog) -> dict[int, int]:
     require_empty(connection, CATALOG_TABLES + SET_TABLES)
     artists = {}
     for track in catalog.tracks:
@@ -258,7 +258,11 @@ def load_catalog(connection: Connection, catalog: Catalog) -> tuple[dict[int, in
         ((ids[track.source_id], genre_id, genre_id in track.direct_genres)
          for track in catalog.tracks for genre_id in sorted(track.genres)),
     )
+    return ids
 
+
+def load_catalog(connection: Connection, catalog: Catalog) -> tuple[dict[int, int], dict]:
+    ids = load_track_rows(connection, catalog)
     accepted_features = {
         source_id: values for source_id, values in catalog.features.items()
         if source_id in ids and any(value is not None for value in values)

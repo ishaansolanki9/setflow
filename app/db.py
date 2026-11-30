@@ -15,9 +15,19 @@ def connect():
     return psycopg.connect(os.getenv("SETFLOW_DSN", ""), row_factory=dict_row, connect_timeout=4)
 
 
-def fetch(sql, params=None):
+def fetch(sql, params=None, *, with_sources=False):
     with connect() as connection:
-        return connection.execute(sql, params).fetchall()
+        rows = connection.execute(sql, params).fetchall()
+        if with_sources and rows:
+            sources = connection.execute("""
+                SELECT track_id, source_url, musical_key, listed_bpm
+                FROM dj_track_source
+                WHERE track_id = ANY(%s::bigint[])
+            """, ([row["track_id"] for row in rows],))
+            by_track = {source["track_id"]: source for source in sources}
+            for row in rows:
+                row.update(by_track.get(row["track_id"], {}))
+        return rows
 
 
 @lru_cache
@@ -25,8 +35,12 @@ def query_text(name):
     return (QUERY_DIR / f"{name}.sql").read_text(encoding="utf-8")
 
 
-def query(name, **params):
-    return fetch(query_text(name), params)
+def query(name, *, with_sources=False, **params):
+    return fetch(query_text(name), params, with_sources=with_sources)
+
+
+def is_dj_catalog():
+    return fetch("SELECT to_regclass('public.dj_track_source') IS NOT NULL AS present")[0]["present"]
 
 
 def genres():
@@ -57,15 +71,17 @@ def find_completed_sets(name):
     """, (name,))
 
 
-def anchor(track_id):
+def anchor(track_id, *, with_sources=False):
     rows = fetch("""
         SELECT t.track_id, t.title, a.artist_name, f.tempo_bpm, f.energy,
-               (f.feature_vector IS NOT NULL) AS has_vector
+               (f.feature_vector IS NOT NULL) AS has_vector,
+               (SELECT tg.genre_id FROM track_genre AS tg WHERE tg.track_id = t.track_id
+                ORDER BY tg.is_direct DESC, tg.genre_id LIMIT 1) AS genre_id
         FROM track AS t
         JOIN artist AS a ON a.artist_id = t.artist_id
         LEFT JOIN audio_feature AS f ON f.track_id = t.track_id
         WHERE t.track_id = %s
-    """, (track_id,))
+    """, (track_id,), with_sources=with_sources)
     return rows[0] if rows else None
 
 

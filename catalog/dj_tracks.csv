@@ -1,0 +1,76 @@
+catalog_id,title,artist,genres,duration_seconds,listed_bpm,musical_key,source_url,selection_url,tempo_url
+1,Espresso,Sabrina Carpenter,Pop,175,104,C Maj,https://music.apple.com/us/album/espresso/1744253545?i=1744253558,https://ca.billboard.com/charts/year-end-2025/canada-hot-ac,https://songbpm.com/%40sabrina-carpenter/espresso-j5gsu
+2,BIRDS OF A FEATHER,Billie Eilish,Pop,210,105,D Maj,https://music.apple.com/us/album/birds-of-a-feather/1739659134?i=1739659142,https://ca.billboard.com/charts/year-end-2025/canada-hot-ac,https://songbpm.com/%40billie-eilish/birds-of-a-feather-weE686sOPO
+3,Pink Pony Club,Chappell Roan,Pop,258,107,Gb Maj,https://music.apple.com/us/album/pink-pony-club/1675173434?i=1675173768,https://ca.billboard.com/charts/year-end-2025/canada-hot-ac,https://songbpm.com/%40chappell-roan/pink-pony-club-oGZyhC5e60
+4,Man I Need,Olivia Dean,Pop,184,119,Db Maj,https://music.apple.com/us/album/man-i-need/1817609404?i=1817609509,https://music.apple.com/bo/room/6705116237,https://songbpm.com/%40olivia-dean/man-i-need-ph63y
+5,stupid song,Olivia Rodrigo,Pop,209,128,B Maj,https://music.apple.com/us/album/stupid-song/6801305317?i=6801305319,https://ca.billboard.com/charts/hot-100/2026-11-28,https://songbpm.com/%40olivia-rodrigo/stupid-song-du0v2
+6,Housewife,Tate McRae,Pop,209,133,Ab Min,https://music.apple.com/us/album/housewife/6822497770?i=6822497774,https://ca.billboard.com/charts/hot-100/2026-11-28,https://songbpm.com/%40tate-mcrae/housewife-zwa0g
+7,Dracula (with JENNIE),Tame Impala & JENNIE,Pop,210,115,Eb Min,https://songbpm.com/%40tame-impala/dracula-jennie-remix-yis9k,https://ca.billboard.com/charts/hot-100/2026-11-28,https://songbpm.com/%40tame-impala/dracula-jennie-remix-yis9k
+8,BbY WOW (John Summit Extended Remix),"Karol G, Judeline, rusowsky & John Summit",Pop|House,270,130,B Min,https://www.beatport.com/genre/dance/39/top-100,,
+9,Blessings (Extended Mix),Calvin Harris & Clementine Douglas,Pop|House,330,130,B Min,https://www.beatport.com/genre/dance/39/top-100,,
+10,I Follow Rivers (The Magician Remix),Lykke Li,Pop|House,279,122,A Min,https://www.beatport.com/genre/dance/39/top-100,,
+11,Lady (Hear Me Tonight),Modjo,Pop|House,307,126,Bb Min,https://www.beatport.com/genre/dance/39/top-100,,
+12,Be Free (Extended Mix),BLOND:ISH & HAYLA,Pop|House,233,128,Db Min,https://www.beatport.com/genre/dance/39/top-100,,
+13,Silver Lines (Extended Mix),ANOTR & Emily Warren,Pop|House,431,127,Bb Min,https://www.beatport.com/genre/dance/39/top-100,,
+21,money machine,100 gecs,Hyperpop,114,99,,https://soundcloud.com/100gecs/money-machine,https://music.apple.com/ca/playlist/100-gecs-essentials/pl.567b095903f041d9894c125272dbab22,https://songbpm.com/%40100-gecs/money-machine
+22,hand crushed by a mallet,100 gecs,Hyperpop,127,85,Db Min,https://soundcloud.com/100gecs/hand-crushed-by-a-mallet,https://soundcloud.com/100gecs/sets/1000-gecs,https://tunebat.com/Info/hand-crushed-by-a-mallet-100-gecs-Dylan-Brady-Laura-Les/0XWTLNFUHKMfUuTlWqHkeO
+23,Dumbest Girl Alive,100 gecs,Hyperpop,137,150,A Min,https://soundcloud.com/100gecs/dumbest-girl-alive,https://music.apple.com/us/playlist/inspired-by-sophie/pl.5c68f679c1e34697ad270963da2afecd,https://songbpm.com/%40100-gecs/dumbest-girl-alive-t6vOAMzfP_
+24,800 db cloud,100 gecs,Hyperpop,140,130,,https://soundcloud.com/100gecs/800db-cloud,https://music.apple.com/ca/playlist/100-gecs-essentials/pl.567b095903f041d9894c125272dbab22,https://songbpm.com/%40100-gecs
+25,Von dutch,Charli xcx,Hyperpop|Pop,164,130,Bb Maj,https://soundcloud.com/charlixcx/von-dutch,,https://songbpm.com/%40charli-xcx/von-dutch-op71AT3IfX
+26,Club classics,Charli xcx,Hyperpop|Pop,154,145,E Min,https://soundcloud.com/charlixcx/club-classics,,https://songbpm.com/%40charli-xcx/club-classics-nb6a7
+27,Immaterial,SOPHIE,Hyperpop|Pop,233,140,D Maj,https://soundcloud.com/msmsmsm/immaterial,,https://songbpm.com/%40sophie/immaterial-ve01o
+28,fantasize,ericdoa,Hyperpop,151,103,Gb Min,https://soundcloud.com/ericdoa/fantasize,,https://songbpm.com/%40ericdoa/fantasize-jtu2ouzlkj
+29,Spoiled little brat,underscores,Hyperpop,200,172,F Maj,https://soundcloud.com/underscores/spoiled-little-brat,,https://songbpm.com/%40underscores/spoiled-little-brat-su0GsH0R_Z
+30,Astrid,glaive,Hyperpop,102,170,A Maj,https://music.apple.com/us/song/1521690452,,https://songbpm.com/%40glaive/astrid
+31,stupid horse,100 gecs,Hyperpop,122,168,,https://soundcloud.com/100gecs/stupid-horse,https://soundcloud.com/100gecs/sets/1000-gecs,https://songbpm.com/%40100-gecs/stupid-horse
+32,Beautiful,A. G. Cook,Hyperpop,228,,,https://music.apple.com/us/album/beautiful/1545796930?i=1545796934,,
+41,Low (feat. T-Pain),Flo Rida & T-Pain,Rap,231,128,Eb Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+42,Hot In Herre,Nelly,Rap,228,107,E Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+43,In Da Club,50 Cent,Rap,193,90,Db Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+44,Hey Ya!,Outkast,Rap|Pop,235,159,E Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+45,The Next Episode,Dr. Dre & Snoop Dogg,Rap,161,95,Eb Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+46,Drop It Like It's Hot,Snoop Dogg & Pharrell Williams,Rap,266,92,Ab Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+47,FE!N,Travis Scott & Playboi Carti,Rap,191,74,Eb Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+48,Not Like Us,Kendrick Lamar,Rap,274,101,B Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+49,RHYNO,Travis Scott,Rap,180,88,G Maj,https://www.beatport.com/genre/hip-hop/105/top-100,,
+50,Janice STFU,Drake,Rap,237,63,Ab Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+51,Party With The Boys,Don Toliver,Rap,155,71,Db Min,https://www.beatport.com/genre/hip-hop/105/top-100,,
+52,Victory Lap,"Skepta, Fred again.. & PlaqueBoyMax",Rap,165,140,Eb Maj,https://www.beatport.com/genre/hip-hop/105/top-100,,
+53,HUMBLE.,Kendrick Lamar,Rap,177,150,Ab Maj,https://www.beatport.com/genre/hip-hop/105/top-100,,
+61,The Boss (Extended Mix),James Brown & Elvis Guetta,House,352,128,F Min,https://www.beatport.com/genre/house/5/top-100,,
+62,Fancy Footwork (Extended Mix),Chromeo & Chris Lorenzo,House|Pop,280,130,F Min,https://www.beatport.com/genre/house/5/top-100,,
+63,Feel The Power (Extended Mix),IDEMI,House,341,132,Db Min,https://www.beatport.com/genre/house/5/top-100,,
+64,So Fly (Extended),"Riton, Kid Enigma & RUZE",House,250,131,D Min,https://www.beatport.com/genre/house/5/top-100,,
+65,Flashing Lights (Extended Mix),"Danis (TS), Trace (UZ) & Disla (UZ)",House,311,127,Gb Min,https://www.beatport.com/genre/house/5/top-100,,
+66,Not Over Yet (Julian Fijma Extended),"Paul Oakenfold, Grace & Julian Fijma",House,385,132,Db Min,https://www.beatport.com/genre/house/5/top-100,,
+67,In The Light (Extended Mix),HILLS (US),House,295,130,Eb Min,https://www.beatport.com/genre/house/5/top-100,,
+68,A special groove (Let's groove) [feat. George Morel],Job De Jong & George Morel,House,356,130,A Min,https://www.beatport.com/genre/house/5/top-100,,
+69,Feelings (Extended Mix),"Mark Knight, Junior Jack & James Hurr",House,343,126,B Min,https://www.beatport.com/genre/house/5/top-100,,
+70,Think of You (Extended),"Prospa, Kettama & Rohan Pinnock-Hamilton",House,344,134,Gb Min,https://www.beatport.com/genre/house/5/top-100,,
+71,Talk To You (Extended Mix),ANOTR & 54 Ultra,House,306,132,G Min,https://www.beatport.com/genre/house/5/top-100,,
+72,Music Sounds Better With You,Stardust,House|Pop,403,124,D Min,https://www.beatport.com/genre/house/5/top-100,,
+81,Azadi (feat. NAVA),Charlotte de Witte & NAVA Null,Techno,391,140,Db Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+82,Dontcha,Victor Ruiz & HNGT,Techno,363,135,Bb Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+83,We Come 1 (Adam Beyer Remix),Faithless,Techno,360,134,Bb Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+84,Conjure Dreams (Adam Beyer & Bart Skils Remix),Maceo Plex,Techno,299,130,D Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+85,Space Date (HNTR & KASIA Remix),"Adam Beyer, Green Velvet & Layton Giordani",Techno,283,132,Bb Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+86,Cosmic Grid (Peak Mode Mix),YellowHeads,Techno,258,134,Eb Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+87,Synchronize,Adam Beyer & Mark Reeve,Techno,267,132,Gb Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+88,Dream,Victor Ruiz & HNGT,Techno,312,131,C Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+89,The Afterlife (Extended Mix),"Seth Troxler, Joseph Capriati & TB-203",Techno,445,124,Db Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+90,BABYLON (Extended Mix),A.D.H.S. & Kos:mo,Techno,361,136,G Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+91,Disconnection,Amber Broos & Space 92,Techno,290,144,G Maj,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+92,Mars (2026 Mix),Julian Jeweil,Techno,310,140,F Min,https://www.beatport.com/genre/techno-peak-time-driving/6/top-100,,
+101,Baddadan (Extended Mix),"Chase & Status, Bou, IRAH, Flowdan, Trigga & Takura",Drum & Bass,244,87,F Min,https://www.beatport.com/track/baddadan/17963469,https://www.beatport.com/chart/top-streamed-tracks-2023-drum-bass/799265,
+102,Disconnect,Chase & Status & Becky Hill,Drum & Bass,164,88,A Min,https://www.beatport.com/track/disconnect/19464530,,
+103,BACKBONE,Chase & Status & Stormzy,Drum & Bass|Rap,166,88,D Maj,https://www.beatport.com/artist/chase-status/90505/tracks?page=1&per_page=50,,
+104,Go Back feat. Julia Church (D&B VIP),"John Summit, Sub Focus & Julia Church",Drum & Bass,209,174,G Min,https://www.beatport.com/track/t/19036614,,
+105,DJ Turn It Up,Dimension,Drum & Bass,177,87,F Maj,https://www.beatport.com/genre/drum-bass/1/top-100,,
+106,Trippin,Voltage,Drum & Bass,265,88,Eb Min,https://www.beatport.com/genre/drum-bass/1/top-100,,
+107,Bad Ass (Bladerunner Remix),Aphrodite & Micky Finn,Drum & Bass,251,87,E Maj,https://www.beatport.com/genre/drum-bass/1/top-100,,
+108,Sensation,T-Lex,Drum & Bass,224,88,F Maj,https://www.beatport.com/genre/drum-bass/1/top-100,,
+109,Energy (Napes Remix),"Flava D, Stush & Napes",Drum & Bass,228,86,Bb Min,https://www.beatport.com/genre/drum-bass/1/top-100,,
+110,In The Night (Extended Mix),Culture Shock,Drum & Bass,204,87,Eb Min,https://www.beatport.com/genre/drum-bass/1/top-100,,
+111,Jungle Daze (Break Remix),Goldie & Natalie Williams,Drum & Bass,269,86,D Min,https://www.beatport.com/genre/drum-bass/1/top-100,,
+112,The Block,Friction & Bou,Drum & Bass,205,87,F Min,https://www.beatport.com/genre/drum-bass/1/top-100,,
+113,Five Star Funk,Hoax & Hugh Hardie,Drum & Bass,267,87,D Min,https://www.beatport.com/genre/drum-bass/1/top-100,,
