@@ -1,0 +1,40 @@
+{
+  "counts": {
+    "artist": 2987,
+    "audio_feature": 13128,
+    "dj_set": 0,
+    "genre": 163,
+    "set_track": 0,
+    "track": 14128,
+    "track_genre": 31678,
+    "transition": 0
+  },
+  "data_quality": {
+    "dropped_incomplete_metadata": 1,
+    "feature_tracks_excluded_by_metadata": 1,
+    "metadata_only_tracks": 1000,
+    "unresolved_genre_ids": 0
+  },
+  "profile": "fma",
+  "provenance": {
+    "archive_sha1": "f0df49ffe5f2a6008d7dc83c6915b31835dfe733",
+    "metadata_license": "CC BY 4.0",
+    "url": "https://os.unil.cloud.switch.ch/fma/fma_metadata.zip"
+  },
+  "track_vectors": 13128,
+  "vector_transform": {
+    "fields": [
+      "tempo_normalized",
+      "energy",
+      "danceability",
+      "acousticness",
+      "instrumentalness",
+      "liveness",
+      "speechiness",
+      "valence"
+    ],
+    "tempo_max": 251.072,
+    "tempo_min": 12.753,
+    "version": 1
+  }
+}

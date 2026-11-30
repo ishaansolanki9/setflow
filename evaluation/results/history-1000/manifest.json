@@ -1,0 +1,36 @@
+{
+  "candidate_count": 13128,
+  "candidate_input_sha256": "b708b28b51a91ef80dd181120ae8492fadad9cfcc9e2c7322ca9516cab1bae68",
+  "counts": {
+    "artist": 2987,
+    "audio_feature": 13128,
+    "dj_set": 1000,
+    "genre": 163,
+    "set_track": 9975,
+    "track": 14128,
+    "track_genre": 31678,
+    "transition": 8975
+  },
+  "demo_as_of": "2026-11-30T00:00:00+00:00",
+  "generator_parameters": {
+    "cross_genre_chance": 0.22,
+    "cross_genre_sets": 246,
+    "interval_hours": 1,
+    "popular_anchor_chance": 0.35,
+    "popular_anchors_per_group": 24,
+    "sets": 1000,
+    "start": "2025-01-01T00:00:00+00:00",
+    "tempo_bands_bpm": [
+      10,
+      20,
+      40
+    ],
+    "track_count_range": [
+      8,
+      12
+    ],
+    "widened_music_sets": 94
+  },
+  "history": "Simulated DJ sets and transition ratings",
+  "seed": 3412026
+}
