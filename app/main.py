@@ -9,9 +9,10 @@ import altair as alt
 import psycopg
 import streamlit as st
 
-from app import db
+from app import db, studio, studio_store
 
 PAGES = ("Library", "Set Builder", "Next Track", "Analytics")
+STUDIO_PAGES = ("Library", "Next Track", "Transition Route", "Set Builder", "Analytics")
 LIBRARY_LIMIT = 40
 NEXT_LIMIT = 10
 TRACK_COLUMNS = (
@@ -404,6 +405,7 @@ def main():
         sets = {dj_set["set_id"]: dj_set for dj_set in db.working_sets()}
         genre_options = {row["genre_id"]: row["genre_name"] for row in db.genres()}
         dj_catalog = db.is_dj_catalog()
+        studio_mode = dj_catalog and studio_store.ready()
     except psycopg.Error:
         heading("SetFlow", "DJ set planning and track discovery")
         st.error("SetFlow couldn't open its catalog. Check SETFLOW_DSN and run the database setup in the README.")
@@ -413,7 +415,7 @@ def main():
         st.html('<div class="sf-brand"><span class="sf-mark" aria-hidden="true"></span>SetFlow</div>')
         if dj_catalog:
             st.caption("DJ catalog")
-        page = st.radio("Workspace", PAGES, label_visibility="collapsed", key="page")
+        page = st.radio("Workspace", STUDIO_PAGES if studio_mode else PAGES, label_visibility="collapsed", key="page")
         st.divider()
         pending_set = st.session_state.pop("pending_set_id", None)
         default_set = next((set_id for set_id, dj_set in sets.items() if dj_set["status"] == "DRAFT"), None)
@@ -447,7 +449,13 @@ def main():
     try:
         tracks = db.query("q4_progression", with_sources=dj_catalog, set_id=selected_set) if active and page != "Analytics" else []
         order = tuple(track["track_id"] for track in tracks)
-        if page == "Library":
+        if studio_mode and page == "Library":
+            studio.library(genre_options, active, order)
+        elif studio_mode and page == "Next Track":
+            studio.next_track(genre_options, active, order)
+        elif page == "Transition Route":
+            studio.route_planner(active, order)
+        elif page == "Library":
             library(genre_options, active, order, dj_catalog)
         elif page == "Set Builder":
             builder(active, tracks, order, dj_catalog)

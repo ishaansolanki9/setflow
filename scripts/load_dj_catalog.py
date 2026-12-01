@@ -21,7 +21,8 @@ from .load_data import Catalog, Track, load_track_rows, write_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CATALOG = ROOT / "catalog" / "dj_tracks.csv"
-GENRES = ("Pop", "Hyperpop", "Rap", "House", "Techno", "Drum & Bass")
+VECTOR_GENRES = ("Pop", "Hyperpop", "Rap", "House", "Techno", "Drum & Bass")
+GENRES = (*VECTOR_GENRES, "EDM", "Trance", "Melodic House & Techno", "Dubstep")
 GENRE_IDS = {name: number for number, name in enumerate(GENRES, 1)}
 SOURCE_HOSTS = {
     "www.beatport.com", "soundcloud.com", "m.soundcloud.com", "music.apple.com",
@@ -110,7 +111,7 @@ def read_recordings(source: str) -> list[Recording]:
 
 def mix_vector(track: Recording) -> str:
     primary, *secondary = track.genres
-    features = [1.0 if genre == primary else 0.65 if genre in secondary else 0.0 for genre in GENRES]
+    features = [1.0 if genre == primary else 0.65 if genre in secondary else 0.0 for genre in VECTOR_GENRES]
     tempo = 0.65 * min((track.mix_bpm or 0) / 200, 1)
     length = 0.30 * min(track.duration_seconds / 600, 1)
     return json.dumps([*features, tempo, length])
@@ -146,7 +147,7 @@ def load_dj_catalog(connection: Connection, recordings: list[Recording]) -> dict
         "tracks_by_primary_genre": dict(Counter(track.genres[0] for track in recordings)),
         "tracks_with_bpm": sum(track.listed_bpm is not None for track in recordings),
         "starter_draft_id": starter,
-        "vector_fields": [*GENRES, "scaled_mix_bpm", "scaled_duration"],
+        "vector_fields": [*VECTOR_GENRES, "scaled_mix_bpm", "scaled_duration"],
     }
 
 

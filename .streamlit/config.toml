@@ -2,14 +2,15 @@
 toolbarMode = "viewer"
 
 [theme]
-base = "light"
-primaryColor = "#467024"
-backgroundColor = "#f5f5ee"
-secondaryBackgroundColor = "#e8ebdf"
-textColor = "#202721"
-borderColor = "#d6ddd2"
+base = "dark"
+primaryColor = "#bcabff"
+backgroundColor = "#10121a"
+secondaryBackgroundColor = "#1b1e2b"
+textColor = "#f3f1fb"
+borderColor = "#34384b"
+dataframeHeaderBackgroundColor = "#1b1e2b"
 font = "sans serif"
 
 [theme.sidebar]
-backgroundColor = "#e8ebdf"
-secondaryBackgroundColor = "#f7f8f1"
+backgroundColor = "#0c0e15"
+secondaryBackgroundColor = "#191c28"

@@ -158,7 +158,7 @@ def parse_tags(cell: str, valid_ids: frozenset[int], quality: Counter[str]) -> f
 
 
 def read_tracks(archive: ZipFile, genres: list[Genre], features: dict[int, FeatureValues],
-                quality: Counter[str]) -> list[Track]:
+                quality: Counter[str], metadata_only_limit: int | None = METADATA_ONLY_LIMIT) -> list[Track]:
     valid_genre_ids = frozenset(genre_id for genre_id, _, _ in genres)
     seen = set()
     tracks = []
@@ -172,7 +172,7 @@ def read_tracks(archive: ZipFile, genres: list[Genre], features: dict[int, Featu
                 quality["duplicate_track_ids"] += 1
                 continue
             seen.add(source_id)
-            if source_id not in features and metadata_only >= METADATA_ONLY_LIMIT:
+            if source_id not in features and metadata_only_limit is not None and metadata_only >= metadata_only_limit:
                 continue
 
             raw_artist, artist_name, title, raw_duration, raw_direct, raw_expanded = fields

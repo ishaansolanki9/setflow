@@ -1,6 +1,6 @@
 # SetFlow
 
-SetFlow is a local DJ set planner for CSDS 341. Search a music catalog, compare three next-track retrieval methods, assemble an ordered draft, and review completed sets. PostgreSQL handles the filters, ranking, transaction rules, and analytics.
+SetFlow is a local DJ set planner for CSDS 341. Search for recordings, compare potential mixes, plan a route between songs, assemble an ordered draft, and review completed sets. PostgreSQL handles catalog search, set transactions, and analytics. The benchmark profile compares three next-track retrieval methods.
 
 ## Local setup
 
@@ -16,19 +16,27 @@ python -m pip install -r requirements.txt
 
 ## Run the DJ catalog
 
-Initialize and load the `dj` profile once. Use the last line to reopen the app with that catalog.
+Initialize and load the `dj` profile once. The final command reopens the app with that catalog.
 
 ```sh
 python -m scripts.local_db init dj
-python -m scripts.local_db run dj -- python -m scripts.load_dj_catalog
+python -m scripts.local_db run dj -- python -m scripts.expand_catalog
 python -m scripts.local_db run dj -- python -m streamlit run app/main.py --server.address 127.0.0.1
 ```
 
-Open **Club Warmup** and compare the three tabs under **Next Track**. The catalog covers pop, hyperpop, rap, house, techno, and drum & bass. The seed includes one draft. Completing your own sets builds the play history.
+The catalog loads 115 DJ picks and the verified Free Music Archive metadata. Use `--curated-only` with `scripts.expand_catalog` to skip the archive download. Running the expansion again can add new picks to an existing `dj` profile while retaining track IDs and set history. The seed includes one draft, **Club Warmup**. The Library displays up to 200 results per page and searches the full local catalog by title, artist, genre, or tempo.
 
-The [catalog CSV](catalog/dj_tracks.csv) contains recording metadata and links, compiled on November 30, 2026. Mix titles distinguish edits from originals. The Library links to a recording or to the chart where it was listed. Track selections combine new chart entries, established DJ tracks, and hyperpop scene picks. [Beatport house](https://www.beatport.com/genre/house/5/top-100) · [Beatport techno](https://www.beatport.com/genre/techno-peak-time-driving/6/top-100) · [Beatport drum & bass](https://www.beatport.com/genre/drum-bass/1/top-100) · [Beatport hip-hop](https://www.beatport.com/genre/hip-hop/105/top-100) · [Billboard Hot 100](https://ca.billboard.com/charts/hot-100/2026-11-28) · [100 gecs on SoundCloud](https://soundcloud.com/100gecs/sets/1000-gecs)
+The [catalog CSV](catalog/dj_tracks.csv) covers pop, hyperpop, rap, house, techno, drum & bass, EDM, trance, melodic house and techno, and dubstep. It contains version-specific metadata and links compiled on November 30, 2026. Track selections combine chart entries, established DJ tracks, and hyperpop scene picks. [Beatport Mainstage](https://www.beatport.com/genre/mainstage/96/top-100) · [Beatport Trance](https://www.beatport.com/genre/trance-main-floor/7/top-100) · [Beatport Dubstep](https://www.beatport.com/genre/dubstep/18/top-100) · [Beatport Melodic House & Techno](https://www.beatport.com/genre/melodic-house-and-techno/90/top-100) · [Billboard Hot 100](https://ca.billboard.com/charts/hot-100/2026-11-28) · [100 gecs on SoundCloud](https://soundcloud.com/100gecs/sets/1000-gecs)
 
-The DJ profile ranks by genre tags, tempo when available, and duration. BPM and key values come from the linked listings. Drum & bass tracks listed between 80 and 95 BPM use double that value for mix filtering, and the database keeps the source value. The DJ catalog leaves measured energy and other audio analysis fields blank. The FMA benchmark uses its original measured features in a separate database profile.
+Use **Online lookup** when a recording is missing locally. Search MusicBrainz by title and artist, select the version, and save it in the library. Use optional BPM and musical key fields for measurements you know. The app records those BPM values as user-entered. [MusicBrainz recording search](https://musicbrainz.org/doc/MusicBrainz_API/Search)
+
+### Mix and plan a route
+
+1. In **Next Track**, select an anchor. Mix fit weights tempo at 76%, harmonic key at 20%, and a shared genre at 4%. A match can use half-time or double-time tempo. Use **Cross-genre only** to show a different primary genre, or switch from DJ picks to the full tempo-ready catalog.
+2. Open **Transition Route** or choose **Plan route from this track** in Next Track. Pick a destination and set 1–12 transitions. Three transitions means start, two bridge tracks, and destination. Plan a route from Flo Rida’s “Low” to “Baddadan” to see how the results can cross genres. Scores and reasons are shown for each handoff.
+3. Choose a route. **Append route to draft** adds it in order when the start matches the draft’s last track or the draft is empty. Use Set Builder to review and complete that sequence.
+
+The route planner uses a bounded search over distinct bridge tracks with BPM to find up to three alternatives. It favors strong individual transitions and spreads larger tempo changes across the route. The app identifies weak transitions and missing measurements. Drum & bass picks listed from 80 to below 96 BPM use double that value for mixing, and the database keeps the listed BPM. The benchmark profile uses its original audio-feature vectors. [Harmonic mixing guide](https://mixedinkey.com/integration/harmonic-mixing-101/)
 
 ## Run the fixture
 
@@ -42,7 +50,7 @@ python -m scripts.local_db run fixture -- python -m streamlit run app/main.py --
 
 The local helper keeps its PostgreSQL data and log under `.local/` and disables TCP connections. It supplies the owner and app connection strings to the process it launches. `init` prepares an empty database or grants access to an existing one. The loader rejects loading over a populated catalog. Use a different profile name for a fresh copy and run `python -m scripts.local_db stop` when finished.
 
-For an existing PostgreSQL server, apply `database/schema.sql`, `database/triggers.sql`, and `database/views.sql` in a single transaction, in that order. Create a login role for the app using the grants in `scripts/local_db.py`. Set `SETFLOW_OWNER_DSN` for setup, data, and benchmarks and `SETFLOW_DSN` for Streamlit. Give a custom app role `SELECT` on `dj_track_source` after the DJ catalog load.
+For an existing PostgreSQL server, apply `database/schema.sql`, `database/triggers.sql`, and `database/views.sql` in a single transaction, in that order. Create a login role for the app using the grants in `scripts/local_db.py`. Set `SETFLOW_OWNER_DSN` for setup, data, and benchmarks and `SETFLOW_DSN` for Streamlit. For a custom app role, grant `SELECT` on `dj_track_source` and `EXECUTE` on `save_musicbrainz_recording` after expansion in the DJ profile.
 
 ## Run the FMA benchmark catalog
 
