@@ -2,7 +2,8 @@
 ALTER TABLE public.dj_track_source
     ADD COLUMN IF NOT EXISTS catalog_kind text NOT NULL DEFAULT 'curated',
     ADD COLUMN IF NOT EXISTS external_id text,
-    ADD COLUMN IF NOT EXISTS tempo_entered boolean NOT NULL DEFAULT false;
+    ADD COLUMN IF NOT EXISTS tempo_entered boolean NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS intensity_rating smallint CHECK (intensity_rating BETWEEN 1 AND 5);
 
 ALTER TABLE public.dj_track_source DROP CONSTRAINT IF EXISTS dj_track_source_check;
 ALTER TABLE public.dj_track_source DROP CONSTRAINT IF EXISTS reference_tempo;
@@ -17,8 +18,24 @@ ALTER TABLE public.audio_feature ADD CONSTRAINT mix_vector_nonzero
 ALTER TABLE public.track ALTER COLUMN duration_seconds DROP NOT NULL;
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
+CREATE OR REPLACE FUNCTION public.setflow_search_text(value text) RETURNS text
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT btrim(regexp_replace(
+        lower(public.unaccent('public.unaccent', translate(value, '''’‘ʼ', ''))),
+        '[[:space:][:punct:]–—…•·‐‑“”]+', ' ', 'g'
+    ));
+$$;
+
 CREATE INDEX IF NOT EXISTS studio_track_title_idx ON public.track USING gin (title gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS studio_artist_name_idx ON public.artist USING gin (artist_name gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS studio_title_search_idx ON public.track
+    USING gin (public.setflow_search_text(title) gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS studio_artist_search_idx ON public.artist
+    USING gin (public.setflow_search_text(artist_name) gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS studio_genre_track_idx ON public.track_genre (genre_id, track_id);
 CREATE INDEX IF NOT EXISTS studio_bpm_idx ON public.audio_feature (tempo_bpm) WHERE tempo_bpm IS NOT NULL;
 CREATE INDEX IF NOT EXISTS studio_kind_track_idx ON public.dj_track_source (catalog_kind, track_id);
@@ -77,10 +94,25 @@ END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION public.save_musicbrainz_recording(uuid, text, text, integer, double precision, text) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION public.set_track_intensity(p_track_id bigint, p_rating smallint) RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+    WITH updated AS (
+        UPDATE public.dj_track_source SET intensity_rating = p_rating
+        WHERE track_id = p_track_id RETURNING track_id
+    )
+    SELECT EXISTS (SELECT 1 FROM updated);
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.set_track_intensity(bigint, smallint) FROM PUBLIC;
 DO $$
 BEGIN
     IF EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'setflow_app') THEN
         GRANT EXECUTE ON FUNCTION public.save_musicbrainz_recording(uuid, text, text, integer, double precision, text) TO setflow_app;
+        GRANT EXECUTE ON FUNCTION public.set_track_intensity(bigint, smallint) TO setflow_app;
     END IF;
 END;
 $$;

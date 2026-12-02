@@ -1,4 +1,4 @@
-"""Prepare a DJ profile with current picks and the searchable FMA archive."""
+"""Prepare a DJ profile for live search, with optional picks and the FMA archive."""
 
 import argparse
 from collections import Counter
@@ -119,14 +119,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dsn")
     parser.add_argument("--archive", type=Path, default=DEFAULT_ARCHIVE)
-    parser.add_argument("--curated-only", action="store_true", help="Prepare the chart picks without downloading the archive.")
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument("--curated-only", action="store_true", help="Prepare the chart picks without downloading the archive.")
+    sources.add_argument("--online-only", action="store_true", help="Enable online search without loading seed tracks.")
     parser.add_argument("--manifest", type=Path, default=Path(".local/studio-catalog.json"))
     args = parser.parse_args()
     dsn = owner_dsn(parser, args.dsn)
     try:
-        recordings = read_recordings(DEFAULT_CATALOG.read_text(encoding="utf-8"))
+        recordings = [] if args.online_only else read_recordings(DEFAULT_CATALOG.read_text(encoding="utf-8"))
+        archive_path = None if args.online_only or args.curated_only else args.archive
         with psycopg.connect(dsn) as connection:
-            results = expand(connection, recordings, None if args.curated_only else args.archive)
+            results = expand(connection, recordings, archive_path)
         write_manifest(args.manifest, results)
     except (OSError, BadZipFile, ValueError, psycopg.Error) as error:
         parser.exit(1, f"Catalog expansion failed: {error}\n")

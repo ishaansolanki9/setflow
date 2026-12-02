@@ -89,6 +89,7 @@ section[data-testid="stSidebar"] { background: #0c0e15; border-right: 1px solid 
 .sf-stat strong { color: #e2d8ff; font-weight: 780; font-size: clamp(1.15rem, 3vw, 1.75rem); line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .sf-stat span { color: #b1b0c5; font-size: .81rem; }
 [data-testid="stDataFrame"] { border-radius: .68rem; overflow: hidden; }
+[class*="st-key-mix_recordings_"] [data-testid="stElementToolbar"] { display: none; }
 [data-testid="stTabs"] [role="tab"] { color: #c4c0d5; }
 [data-testid="stTabs"] [role="tab"][aria-selected="true"] { color: #dfd4ff; font-weight: 700; }
 

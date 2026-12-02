@@ -9,10 +9,13 @@ import altair as alt
 import psycopg
 import streamlit as st
 
-from app import db, studio, studio_store
+import app.db as db
+import app.local_catalog as local_catalog
+import app.studio as studio
+import app.studio_store as studio_store
 
 PAGES = ("Library", "Set Builder", "Next Track", "Analytics")
-STUDIO_PAGES = ("Library", "Next Track", "Transition Route", "Set Builder", "Analytics")
+STUDIO_PAGES = ("Search", "Next Track", "Transition Route", "Set Builder", "Analytics")
 LIBRARY_LIMIT = 40
 NEXT_LIMIT = 10
 TRACK_COLUMNS = (
@@ -22,6 +25,7 @@ TRACK_COLUMNS = (
 ORDER_COLUMNS = (("position", "Position"), *TRACK_COLUMNS[:2], *TRACK_COLUMNS[3:])
 DJ_COLUMNS = (*TRACK_COLUMNS[:-1], ("musical_key", "Key"), ("source_url", "Source"))
 DJ_ORDER_COLUMNS = (("position", "Position"), *DJ_COLUMNS[:2], *DJ_COLUMNS[3:])
+LOCAL_ORDER_COLUMNS = (("position", "Position"), *TRACK_COLUMNS[:-1])
 FORMATS = {
     "position": ".0f", "tempo_bpm": ".1f", "energy": ".2f", "distance": ".4f",
     "bpm_gap": ".1f", "average_rating": ".2f", "play_count": ".0f",
@@ -201,7 +205,7 @@ def library(genres, active, current_order, dj_catalog):
     table(rows, DJ_COLUMNS if dj_catalog else TRACK_COLUMNS, "No tracks match these filters.")
 
 
-def builder(active, tracks, current_order, dj_catalog):
+def builder(active, tracks, current_order, dj_catalog, *, studio_mode=False, client=None, local=False):
     heading("Set builder", "Arrange an ordered draft and complete it when the running order is ready.")
     with st.expander("New draft", expanded=active is None):
         with st.form("new_draft", clear_on_submit=True, border=False):
@@ -218,7 +222,7 @@ def builder(active, tracks, current_order, dj_catalog):
                         st.error(db.write_error(error))
                     else:
                         st.session_state["pending_set_id"] = new_id
-                        set_notice("success", "Draft created. Add tracks from Library or Next Track.")
+                        set_notice("success", "Draft created.")
                         st.rerun()
     if not active:
         st.info("Create a draft or choose a set from the sidebar.")
@@ -226,8 +230,14 @@ def builder(active, tracks, current_order, dj_catalog):
 
     st.subheader(active["set_name"], anchor=False)
     st.caption(f"{len(tracks)} {'track' if len(tracks) == 1 else 'tracks'}")
-    table(tracks, DJ_ORDER_COLUMNS if dj_catalog else ORDER_COLUMNS,
-          "This draft is empty. Add tracks from Library or Next Track.")
+    empty = "This draft is empty." if studio_mode else "This draft is empty. Add tracks from Library or Next Track."
+    if local:
+        catalog = {row["track_id"]: row["genres"] for row in studio_store.get_tracks(current_order)}
+        tracks = [{**row, "genres": catalog.get(row["track_id"], ())} for row in tracks]
+    elif studio_mode and active["status"] == "DRAFT":
+        tracks = studio.draft_mix_metadata(tracks, client)
+    columns = LOCAL_ORDER_COLUMNS if local else DJ_ORDER_COLUMNS if dj_catalog else ORDER_COLUMNS
+    table(tracks, columns, empty)
     if active["status"] == "COMPLETED":
         st.info("This completed set is read-only. Its progression is available in Analytics.")
         return
@@ -249,6 +259,8 @@ def builder(active, tracks, current_order, dj_catalog):
     st.button("Complete set", type="primary", disabled=len(tracks) < 2,
               on_click=complete_set, args=(active["set_id"], current_order),
               help="Completing the set records its performance time and locks the running order.")
+    if studio_mode:
+        studio.add_draft_track(active, current_order, client, local=local)
 
 
 def next_track(genres, active, tracks, current_order, dj_catalog):
@@ -393,9 +405,9 @@ def analytics(active, dj_catalog):
         table(db.query("q6_genre_ratings", min_ratings=5, limit=12), (
             ("from_genre", "From"), ("to_genre", "To"), ("rating_count", "Ratings"), ("average_rating", "Average"),
         ), "No genre pairs have five recorded ratings yet.")
-        st.subheader("Never-played tracks")
-        table(db.query("q7_never_played", with_sources=dj_catalog, limit=12),
-              DJ_COLUMNS if dj_catalog else TRACK_COLUMNS, "Every track appears in a completed set.")
+        if not dj_catalog:
+            st.subheader("Never-played tracks")
+            table(db.query("q7_never_played", limit=12), TRACK_COLUMNS, "Every track appears in a completed set.")
 
 
 def main():
@@ -403,19 +415,25 @@ def main():
     st.html(Path(__file__).with_name("style.css"))
     try:
         sets = {dj_set["set_id"]: dj_set for dj_set in db.working_sets()}
-        genre_options = {row["genre_id"]: row["genre_name"] for row in db.genres()}
         dj_catalog = db.is_dj_catalog()
         studio_mode = dj_catalog and studio_store.ready()
+        has_local_catalog = studio_mode and local_catalog.available()
+        genre_options = {} if dj_catalog else {row["genre_id"]: row["genre_name"] for row in db.genres()}
     except psycopg.Error:
         heading("SetFlow", "DJ set planning and track discovery")
         st.error("SetFlow couldn't open its catalog. Check SETFLOW_DSN and run the database setup in the README.")
         return
+    if dj_catalog and not studio_mode:
+        heading("SetFlow", "DJ set planning and track discovery")
+        st.info("Import the local catalog or run scripts.expand_catalog with --online-only to enable search.")
+        return
 
     with st.sidebar:
         st.html('<div class="sf-brand"><span class="sf-mark" aria-hidden="true"></span>SetFlow</div>')
-        if dj_catalog:
-            st.caption("DJ catalog")
-        page = st.radio("Workspace", STUDIO_PAGES if studio_mode else PAGES, label_visibility="collapsed", key="page")
+        pages = STUDIO_PAGES if studio_mode else PAGES
+        if st.session_state.get("page") not in pages:
+            st.session_state.pop("page", None)
+        page = st.radio("Workspace", pages, label_visibility="collapsed", key="page")
         st.divider()
         pending_set = st.session_state.pop("pending_set_id", None)
         default_set = next((set_id for set_id, dj_set in sets.items() if dj_set["status"] == "DRAFT"), None)
@@ -438,6 +456,14 @@ def main():
             st.caption(f"{status} · {count} {'track' if count == 1 else 'tracks'}")
             if active["venue"]:
                 st.caption(active["venue"])
+        local = False
+        sonovault = None
+        if studio_mode:
+            sources = ("Local catalog", "MusicBrainz + Sonovault") if has_local_catalog else ("MusicBrainz + Sonovault",)
+            source = st.selectbox("Track source", sources, key="studio_track_source")
+            local = source == "Local catalog"
+            if not local:
+                sonovault = studio.sonovault_connection()
 
     notice = st.session_state.pop("notice", None)
     if notice:
@@ -447,18 +473,19 @@ def main():
         else:
             st.error(message)
     try:
-        tracks = db.query("q4_progression", with_sources=dj_catalog, set_id=selected_set) if active and page != "Analytics" else []
+        needs_draft_order = active and page != "Analytics" and (page != "Search" or local)
+        tracks = db.query("q4_progression", with_sources=dj_catalog, set_id=selected_set) if needs_draft_order else []
         order = tuple(track["track_id"] for track in tracks)
-        if studio_mode and page == "Library":
-            studio.library(genre_options, active, order)
+        if page == "Search":
+            studio.search_tracks(sonovault, local=local, active=active, current=order)
         elif studio_mode and page == "Next Track":
-            studio.next_track(genre_options, active, order)
+            studio.next_track(active, order, sonovault, local=local)
         elif page == "Transition Route":
-            studio.route_planner(active, order)
+            studio.route_planner(active, order, sonovault, local=local)
         elif page == "Library":
             library(genre_options, active, order, dj_catalog)
         elif page == "Set Builder":
-            builder(active, tracks, order, dj_catalog)
+            builder(active, tracks, order, dj_catalog, studio_mode=studio_mode, client=sonovault, local=local)
         elif page == "Next Track":
             next_track(genre_options, active, tracks, order, dj_catalog)
         else:

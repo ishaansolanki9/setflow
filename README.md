@@ -14,29 +14,52 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Run the DJ catalog
+## Run the DJ workspace
 
-Initialize and load the `dj` profile once. The final command reopens the app with that catalog.
+Build and import the local catalog once. The first build downloads about 1 GB of source data. The final command reopens your saved sets and searches the imported catalog.
 
 ```sh
 python -m scripts.local_db init dj
-python -m scripts.local_db run dj -- python -m scripts.expand_catalog
+python -m scripts.build_local_catalog
+python -m scripts.local_db run dj -- python -m scripts.import_local_catalog
 python -m scripts.local_db run dj -- python -m streamlit run app/main.py --server.address 127.0.0.1
 ```
 
-The catalog loads 115 DJ picks and the verified Free Music Archive metadata. Use `--curated-only` with `scripts.expand_catalog` to skip the archive download. Running the expansion again can add new picks to an existing `dj` profile while retaining track IDs and set history. The seed includes one draft, **Club Warmup**. The Library displays up to 200 results per page and searches the full local catalog by title, artist, genre, or tempo.
+Open **Search** and choose **Track**, **Artist**, or **Album**. Click a track directly in the results table. In Track mode you can enter a title and artist together. Use **Filter** to narrow an artist result to a title or to search for an album by a specific artist. Large results use pages of 200, with each page displayed as a full table.
 
-The [catalog CSV](catalog/dj_tracks.csv) covers pop, hyperpop, rap, house, techno, drum & bass, EDM, trance, melodic house and techno, and dubstep. It contains version-specific metadata and links compiled on November 30, 2026. Track selections combine chart entries, established DJ tracks, and hyperpop scene picks. [Beatport Mainstage](https://www.beatport.com/genre/mainstage/96/top-100) · [Beatport Trance](https://www.beatport.com/genre/trance-main-floor/7/top-100) · [Beatport Dubstep](https://www.beatport.com/genre/dubstep/18/top-100) · [Beatport Melodic House & Techno](https://www.beatport.com/genre/melodic-house-and-techno/90/top-100) · [Billboard Hot 100](https://ca.billboard.com/charts/hot-100/2026-11-28) · [100 gecs on SoundCloud](https://soundcloud.com/100gecs/sets/1000-gecs)
+The build writes `.local/tracks.csv`. Every row has a title, artist, genre, BPM, and source. The import validates the CSV, loads normalized tracks, artists, and genres in a transaction, and maintains trigram and full-text search indexes. Next Track and Transition Route use the BPM index to find candidates around relevant tempos, including half-time and double-time. Search and mixing work locally after import. The CSV, downloads, and database are ignored by Git.
 
-Use **Online lookup** when a recording is missing locally. Search MusicBrainz by title and artist, select the version, and save it in the library. Use optional BPM and musical key fields for measurements you know. The app records those BPM values as user-entered. [MusicBrainz recording search](https://musicbrainz.org/doc/MusicBrainz_API/Search)
+Use `python -m scripts.build_local_catalog --small` for a smaller download. Use `--csv /path/to/tracks.csv` on the import command if you already have a copy. Reimporting preserves saved set references and ratings. Coverage reflects the source snapshots and artists or albums may have partial discographies.
+
+The CSV combines metadata and measurements from Oleg Fostenko’s 2024 CC BY 4.0 release, Maharshi Pandya’s Spotify Tracks Dataset, MusicOSet by Mariana O. Silva, Laís Mota, and Mirella M. Moro, and the existing sourced DJ chart picks. The build normalizes genre names and combines rows for the same source recording. Each row includes its measurement source. [Fostenko dataset](https://zenodo.org/records/11453410) · [Spotify Tracks Dataset](https://huggingface.co/datasets/maharshipandya/spotify-tracks-dataset) · [MusicOSet and CC BY 4.0 license](https://zenodo.org/records/4904639)
+
+### Demo with the local catalog
+
+1. Create a draft in **Set Builder**, or choose an existing draft to add to.
+2. In **Transition Route**, select each endpoint from its search results. Set **Transitions** to 3, then choose **Build route** to find bridge tracks and show each transition score.
+3. Choose **Append route to draft** and return to **Set Builder** to show the saved running order with BPM and genre.
+
+For a rehearsal, try Daft Punk’s “One More Time” as the opener and David Guetta’s “Titanium” as the destination.
 
 ### Mix and plan a route
 
-1. In **Next Track**, select an anchor. Mix fit weights tempo at 76%, harmonic key at 20%, and a shared genre at 4%. A match can use half-time or double-time tempo. Use **Cross-genre only** to show a different primary genre, or switch from DJ picks to the full tempo-ready catalog.
-2. Open **Transition Route** or choose **Plan route from this track** in Next Track. Pick a destination and set 1–12 transitions. Three transitions means start, two bridge tracks, and destination. Plan a route from Flo Rida’s “Low” to “Baddadan” to see how the results can cross genres. Scores and reasons are shown for each handoff.
+1. In **Next Track**, select a current recording. Mix fit weights tempo at 40%, genre at 30%, and dance-floor intensity at 30%. Related styles, smaller intensity changes, and a close tempo score higher. Open **Compare two tracks** to score a specific pairing.
+2. Open **Transition Route** or choose **Plan route from this track** in Next Track. Pick a destination and set 1–12 transitions. Three transitions means start, two bridge tracks, and destination. The app scores and explains each handoff.
 3. Choose a route. **Append route to draft** adds it in order when the start matches the draft’s last track or the draft is empty. Use Set Builder to review and complete that sequence.
 
-The route planner uses a bounded search over distinct bridge tracks with BPM to find up to three alternatives. It favors strong individual transitions and spreads larger tempo changes across the route. The app identifies weak transitions and missing measurements. Drum & bass picks listed from 80 to below 96 BPM use double that value for mixing, and the database keeps the listed BPM. The benchmark profile uses its original audio-feature vectors. [Harmonic mixing guide](https://mixedinkey.com/integration/harmonic-mixing-101/)
+**Rate intensity** assigns a recording a level from **1 Chill** to **5 Peak-time**. You can rate a track in a comparison or on a route. Saved ratings take priority, followed by the dataset’s audio energy where available and then an estimate from genre.
+
+#### Optional MusicBrainz and Sonovault search
+
+Switch **Track source** to **MusicBrainz + Sonovault** in the sidebar to search online. For a database without the CSV, run `python -m scripts.local_db run dj -- python -m scripts.expand_catalog --online-only` once. Track and artist searches can check further matches on request, and album search checks a selected edition. **Save for mixes** keeps an online recording available across sessions and allows a manual BPM or key override. [MusicBrainz search and browse](https://musicbrainz.org/doc/MusicBrainz_API)
+
+Create a free Sonovault API key, verify your email, and enter the key under **Sonovault** in the SetFlow sidebar. With the local launch command above, all browser tabs can use the connection while the server is running. A server bound to a network address keeps sidebar keys in the current session. To supply the key at launch, set `SETFLOW_SONOVAULT_API_KEY` in Streamlit’s environment. [Sonovault setup](https://sonovault.now/docs#quickstart)
+
+Open **Next Track → Compare two tracks** to compare any two mix-ready MusicBrainz recordings. Sonovault supplies BPM and genre for scoring and musical key for display when available. [Sonovault track fields](https://sonovault.now/docs#track-by-id)
+
+Requests send MusicBrainz recording identifiers to Sonovault. Measurements are cached in memory for up to an hour. PostgreSQL stores saved recording references, your ratings and measurements, and set order. The free plan charges a credit for each uncached recording sent in a lookup batch. [Sonovault API billing](https://sonovault.now/docs#bulk-resolve) · [Data retention terms](https://sonovault.now/terms)
+
+The route planner searches MusicBrainz for the endpoint genres and styles that can connect them. It verifies candidates with Sonovault, skips vocal-only edits as automatic bridges, and scores eligible live results alongside previously verified and saved recordings. It gives extra weight to the weakest handoff and favors different artists when the musical fit is close. **Search more live tracks** expands the pool. [MusicBrainz recording search](https://musicbrainz.org/doc/MusicBrainz_API/Search/RecordingSearch) · [Sonovault API](https://sonovault.now/docs#bulk-resolve)
 
 ## Run the fixture
 
